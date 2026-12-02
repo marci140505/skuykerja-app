@@ -1,5 +1,5 @@
 // lib/api.ts
-const API_URL = "http://192.168.201.135:4000/api";
+const API_URL = "http://skuykerja-app-production.up.railway.app/api";
 
 export async function apiFetch(path: string, options: RequestInit = {}, token?: string) {
   const res = await fetch(`${API_URL}${path}`, {
