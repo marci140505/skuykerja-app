@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL") // Hanya untuk migrasi
+}
+
+enum Role {
+  STUDENT
+  PARTNER
+  ADMIN
+}
+
+enum JobStatus {
+  PENDING_REVIEW
+  PUBLISHED
+  REJECTED
+  CLOSED
+}
+
+enum PayType {
+  HOURLY
+  DAILY
+  FIXED
+}
+
+enum ApplicationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum LeadType {
+  STUDENT_INTEREST
+  PARTNER_JOB
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  phone        String?
+  role         Role     @default(STUDENT)
+  
+  campus       String?
+  companyName  String?
+  isVerified   Boolean  @default(false)
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  jobs         Job[]    @relation("PartnerJobs")
+  applications Application[] @relation("StudentApplications")
+}
+
+model Job {
+  id              String    @id @default(uuid())
+  title           String
+  description     String
+  category        String
+  location        String
+  isRemote        Boolean   @default(false)
+  startAt         DateTime?
+  endAt           DateTime?
+  payAmount       Int?
+  payType         PayType   @default(FIXED)
+  requirements    String?
+  
+  status          JobStatus @default(PENDING_REVIEW)
+  rejectionReason String?
+
+  partnerId       String
+  partner         User      @relation("PartnerJobs", fields: [partnerId], references: [id])
+
+  applications    Application[]
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([status, category, location])
+}
+
+model Application {
+  id        String            @id @default(uuid())
+  jobId     String
+  studentId String
+  message   String?
+  status    ApplicationStatus @default(PENDING)
+
+  job       Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  student   User              @relation("StudentApplications", fields: [studentId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@unique([jobId, studentId])
+}
+
+model Lead {
+  id             String   @id @default(uuid())
+  type           LeadType
+  name           String
+  contact        String
+  campus         String?
+  companyName    String?
+  availability   String?
+  category       String?
+  message        String?
+  jobTitle       String?
+  jobDescription String?
+  createdAt      DateTime @default(now())
+}
