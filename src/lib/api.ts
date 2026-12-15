@@ -1,5 +1,5 @@
 // lib/api.ts
-const API_URL = "http://skuykerja-app-production.up.railway.app/api";
+const API_URL = "https://skuykerja-app-production.up.railway.app/api";
 
 export async function apiFetch(
   path: string,

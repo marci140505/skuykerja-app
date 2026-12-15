@@ -11,6 +11,7 @@
       "icon": "./assets/ikon.png"
     },
     "android": {
+      "usesCleartextTraffic": true,
       "adaptiveIcon": {
         "backgroundColor": "#061A12",
         "foregroundImage": "./assets/ikon.png",
