@@ -1,29 +1,26 @@
 import { Router } from "express";
 import { z } from "zod";
-import { prisma } from "../lib/prisma"; // Gunakan Prisma
 import { requireAuth } from "../auth";
 import { fail, ok, zodFail } from "../http";
+import { prisma } from "../lib/prisma";
 
 export const adminRoutes = Router();
 
 adminRoutes.use(requireAuth("ADMIN"));
 
-// 1. GET /api/admin/jobs (Admin melihat semua lowongan, bisa difilter)
+// 1. GET /api/admin/jobs
 adminRoutes.get("/jobs", async (req, res) => {
   const status = req.query.status ? String(req.query.status) : undefined;
-  
+
   const items = await prisma.job.findMany({
     where: status ? { status: status as any } : {},
     include: {
-      partner: true, // Ambil data mitra
-      _count: {
-        select: { applications: true } // Hitung jumlah pelamar
-      }
+      partner: true,
+      _count: { select: { applications: true } },
     },
-    orderBy: { createdAt: 'desc' }
+    orderBy: { createdAt: "desc" },
   });
 
-  // Format ulang agar sesuai dengan yang diharapkan Frontend
   const formattedItems = items.map((j) => ({
     ...j,
     partnerName: j.partner?.companyName ?? j.partner?.name ?? "Mitra",
@@ -33,7 +30,7 @@ adminRoutes.get("/jobs", async (req, res) => {
   return ok(res, { items: formattedItems, total: formattedItems.length });
 });
 
-// 2. PATCH /api/admin/jobs/:id/verify (Admin memverifikasi/menolak lowongan)
+// 2. PATCH /api/admin/jobs/:id/verify
 const verifySchema = z.object({
   status: z.enum(["PUBLISHED", "REJECTED"]),
   rejectionReason: z.string().max(300).optional(),
@@ -45,27 +42,38 @@ adminRoutes.patch("/jobs/:id/verify", async (req, res) => {
 
   const jobId = req.params.id;
   const job = await prisma.job.findUnique({ where: { id: jobId } });
-  
+
   if (!job) return fail(res, 404, "NOT_FOUND", "Lowongan tidak ditemukan");
   if (job.status !== "PENDING_REVIEW") {
-    return fail(res, 400, "INVALID_STATE", "Lowongan tidak dalam status PENDING_REVIEW");
+    return fail(
+      res,
+      400,
+      "INVALID_STATE",
+      "Lowongan tidak dalam status PENDING_REVIEW",
+    );
   }
   if (parsed.data.status === "REJECTED" && !parsed.data.rejectionReason) {
-    return fail(res, 400, "VALIDATION_ERROR", "rejectionReason wajib diisi jika menolak");
+    return fail(
+      res,
+      400,
+      "VALIDATION_ERROR",
+      "rejectionReason wajib diisi jika menolak",
+    );
   }
 
   const updatedJob = await prisma.job.update({
     where: { id: jobId },
     data: {
       status: parsed.data.status,
-      rejectionReason: parsed.data.rejectionReason,
-    }
+      rejectionReason:
+        parsed.data.status === "REJECTED" ? parsed.data.rejectionReason : null,
+    },
   });
 
   return ok(res, updatedJob);
 });
 
-// 3. GET /api/admin/users (Melihat semua pengguna)
+// 3. GET /api/admin/users
 adminRoutes.get("/users", async (req, res) => {
   const users = await prisma.user.findMany({
     select: {
@@ -76,25 +84,25 @@ adminRoutes.get("/users", async (req, res) => {
       campus: true,
       companyName: true,
       createdAt: true,
+      nik: true,
+      isActive: true,
     },
-    orderBy: { createdAt: 'desc' }
+    orderBy: { createdAt: "desc" },
   });
-  
+
   return ok(res, { items: users, total: users.length });
 });
 
-// 4. GET /api/admin/activities (Melihat semua aktivitas sistem)
+// 4. GET /api/admin/activities
 adminRoutes.get("/activities", async (req, res) => {
-  // Ambil data lamaran beserta data mahasiswa dan lowongannya
   const applications = await prisma.application.findMany({
     include: { student: true, job: true },
-    orderBy: { createdAt: 'desc' }
+    orderBy: { createdAt: "desc" },
   });
 
-  // Ambil data pembuatan lowongan beserta data mitra
   const jobs = await prisma.job.findMany({
     include: { partner: true },
-    orderBy: { createdAt: 'desc' }
+    orderBy: { createdAt: "desc" },
   });
 
   const applicationsLog = applications.map((a) => ({
@@ -114,8 +122,33 @@ adminRoutes.get("/activities", async (req, res) => {
   }));
 
   const allActivities = [...applicationsLog, ...jobsLog].sort(
-    (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
+    (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
   );
 
   return ok(res, { items: allActivities, total: allActivities.length });
+}); // <-- KURUNG KURAWAL INI YANG TADI HILANG/MENUTUP TERLALU LAMA
+
+// 5. PATCH /api/admin/users/:id/toggle-status (Aktif/Nonaktif)
+adminRoutes.patch("/users/:id/toggle-status", async (req, res) => {
+  const user = await prisma.user.findUnique({ where: { id: req.params.id } });
+  if (!user) return fail(res, 404, "NOT_FOUND", "Pengguna tidak ditemukan");
+
+  const newStatus = !user.isActive;
+
+  const updatedUser = await prisma.user.update({
+    where: { id: user.id },
+    data: { isActive: newStatus },
+  });
+
+  if (user.role === "PARTNER" && newStatus === false) {
+    await prisma.job.updateMany({
+      where: { partnerId: user.id, status: "PUBLISHED" },
+      data: { status: "CLOSED" }
+    });
+  }
+
+  return ok(res, {
+    message: `Akun berhasil di-${updatedUser.isActive ? "aktifkan" : "nonaktifkan"}`,
+    user: updatedUser,
+  });
 });

@@ -15,6 +15,10 @@ const jobSchema = z.object({
   isRemote: z.boolean().optional().default(false),
   startAt: z.string().datetime().optional(),
   endAt: z.string().datetime().optional(),
+  startTime: z.string().optional(),
+  endTime: z.string().optional(), 
+  timeZone: z.string().optional().default("WITA"),
+  quota: z.number().int().positive().default(1),
   payAmount: z.number().int().nonnegative().optional(),
   payType: z.enum(["HOURLY", "DAILY", "FIXED"]).default("FIXED"),
   requirements: z.string().optional(),
@@ -28,9 +32,9 @@ partnerRoutes.post("/jobs", async (req: AuthRequest, res) => {
   const partnerId = req.user!.id;
   const partner = await prisma.user.findUnique({ where: { id: partnerId } });
   
-  if (!partner?.isVerified) {
-    return fail(res, 403, "PARTNER_NOT_VERIFIED", "Akun mitra belum diverifikasi admin");
-  }
+  //if (!partner?.isVerified) {
+  //  return fail(res, 403, "PARTNER_NOT_VERIFIED", "Akun mitra belum diverifikasi admin");
+  //\}
 
   const job = await prisma.job.create({
     data: {
@@ -126,4 +130,24 @@ partnerRoutes.patch("/jobs/:id/close", async (req: AuthRequest, res) => {
   });
 
   return ok(res, updated);
+
+  // TUTUP LOWONGAN (Tarik dari Publik)
+  partnerRoutes.patch("/jobs/:id/close", async (req: AuthRequest, res) => {
+    const job = await prisma.job.findUnique({ where: { id: req.params.id } });
+    
+    if (!job || job.partnerId !== req.user!.id) {
+      return fail(res, 404, "NOT_FOUND", "Lowongan tidak ditemukan atau bukan milik Anda");
+    }
+
+    if (job.status === "CLOSED") {
+      return fail(res, 400, "INVALID_STATE", "Lowongan sudah ditutup sebelumnya");
+    }
+
+    const updatedJob = await prisma.job.update({
+      where: { id: job.id },
+      data: { status: "CLOSED" }
+    });
+
+    return ok(res, { message: "Lowongan berhasil ditutup", job: updatedJob });
+  });
 });

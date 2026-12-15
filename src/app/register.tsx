@@ -1,30 +1,47 @@
 import { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert } from "react-native";
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import { apiFetch } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { useToast } from "../lib/toast";
+import * as ImagePicker from "expo-image-picker";
 
 export default function RegisterScreen() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"STUDENT" | "PARTNER">("STUDENT");
-  
-  // Kolom kondisional
+  const [nik, setNik] = useState("");
+  const [ktpPhoto, setKtpPhoto] = useState<string | null>(null);
   const [campus, setCampus] = useState("");
   const [companyName, setCompanyName] = useState("");
 
   const router = useRouter();
   const { login } = useAuth();
+  const { showToast } = useToast();
+
+  const pickImage = async () => {
+    let result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.3,
+      base64: true,
+    });
+    
+    if (!result.canceled && result.assets[0]?.base64) {
+      setKtpPhoto(`data:image/jpeg;base64,${result.assets[0].base64}`);
+    }
+  };
 
   const handleRegister = async () => {
     if (!name || !email || !password) {
-      if (typeof window !== "undefined") window.alert("Nama, Email, dan Password wajib diisi!");
+      showToast("Nama, Email, dan Password wajib diisi!", "error");
       return;
     }
 
     try {
-      const payload: any = { name, email, password, role };
+      const payload: any = { name, email, password, role, nik, ktpPhoto };
       if (role === "STUDENT") payload.campus = campus;
       if (role === "PARTNER") payload.companyName = companyName;
 
@@ -33,9 +50,8 @@ export default function RegisterScreen() {
         body: JSON.stringify(payload),
       });
 
-      login(data.token, data.user); // Otomatis login setelah daftar
-      
-      if (typeof window !== "undefined") window.alert("Pendaftaran berhasil!");
+      login(data.token, data.user); 
+      showToast("Pendaftaran berhasil!", "success");
       
       if (data.user.role === "PARTNER") {
         router.replace("/partner/Dashboard");
@@ -43,8 +59,7 @@ export default function RegisterScreen() {
         router.replace("/");
       }
     } catch (error: any) {
-      if (typeof window !== "undefined") window.alert(`Gagal Mendaftar: ${error.message}`);
-      else Alert.alert("Gagal Mendaftar", error.message);
+      showToast(`Gagal Mendaftar: ${error.message}`, "error");
     }
   };
 
@@ -52,7 +67,6 @@ export default function RegisterScreen() {
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>Daftar Akun SkuyKerja</Text>
 
-      {/* Pilihan Role */}
       <View style={styles.roleContainer}>
         <TouchableOpacity 
           style={[styles.roleButton, role === "STUDENT" && styles.roleActive]}
@@ -69,51 +83,60 @@ export default function RegisterScreen() {
       </View>
 
       <Text style={styles.label}>Nama Lengkap</Text>
-      <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Nama Anda" />
+      <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Nama Anda" placeholderTextColor="#6B7280" />
 
       <Text style={styles.label}>Email</Text>
-      <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="email@contoh.com" keyboardType="email-address" autoCapitalize="none" />
+      <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="email@contoh.com" placeholderTextColor="#6B7280" keyboardType="email-address" autoCapitalize="none" />
 
       <Text style={styles.label}>Password (Min. 8 Karakter)</Text>
-      <TextInput style={styles.input} value={password} onChangeText={setPassword} placeholder="********" secureTextEntry />
+      <TextInput style={styles.input} value={password} onChangeText={setPassword} placeholder="********" placeholderTextColor="#6B7280" secureTextEntry />
 
-      {/* Kondisional: Jika Mahasiswa */}
+      <Text style={styles.label}>NIK (Nomor Induk Kependudukan) *</Text>
+      <TextInput style={styles.input} value={nik} onChangeText={setNik} placeholder="16 Digit NIK" placeholderTextColor="#6B7280" keyboardType="numeric" />
+
+      <Text style={styles.label}>Foto KTP *</Text>
+      <TouchableOpacity style={[styles.input, styles.uploadButton]} onPress={pickImage}>
+        <Text style={{ color: ktpPhoto ? "#10B981" : "#6B7280", fontWeight: "bold" }}>
+          {ktpPhoto ? "✅ Foto KTP Terpilih" : "📸 Upload Foto KTP"}
+        </Text>
+      </TouchableOpacity>
+
       {role === "STUDENT" && (
         <>
           <Text style={styles.label}>Asal Kampus</Text>
-          <TextInput style={styles.input} value={campus} onChangeText={setCampus} placeholder="Misal: Universitas Uyelindo" />
+          <TextInput style={styles.input} value={campus} onChangeText={setCampus} placeholder="Misal: Universitas Uyelindo" placeholderTextColor="#6B7280" />
         </>
       )}
 
-      {/* Kondisional: Jika Mitra */}
       {role === "PARTNER" && (
         <>
           <Text style={styles.label}>Nama Usaha / Perusahaan</Text>
-          <TextInput style={styles.input} value={companyName} onChangeText={setCompanyName} placeholder="Misal: Kopi Senja" />
+          <TextInput style={styles.input} value={companyName} onChangeText={setCompanyName} placeholder="Misal: Kopi Senja" placeholderTextColor="#6B7280" />
         </>
       )}
 
       <TouchableOpacity style={styles.button} onPress={handleRegister}>
-        <Text style={styles.buttonText}>Daftar Sekarang</Text>
+        <Text style={styles.buttonText}>Daftar Sekarang 🚀</Text>
       </TouchableOpacity>
 
       <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 20 }}>
-        <Text style={{ textAlign: "center", color: "#1E3A8A", fontWeight: "bold" }}>Sudah punya akun? Masuk di sini</Text>
+        <Text style={{ textAlign: "center", color: "#10B981", fontWeight: "bold" }}>Sudah punya akun? Masuk di sini</Text>
       </TouchableOpacity>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 20, backgroundColor: "#fff", maxWidth: 600, width: "100%", alignSelf: "center", flexGrow: 1, justifyContent: "center" },
-  title: { fontSize: 24, fontWeight: "bold", color: "#1E3A8A", marginBottom: 20, textAlign: "center" },
+  container: { padding: 20, backgroundColor: "#061A12", maxWidth: 600, width: "100%", alignSelf: "center", flexGrow: 1, justifyContent: "center" },
+  title: { fontSize: 24, fontWeight: "900", color: "#FFFFFF", marginBottom: 20, textAlign: "center" },
   roleContainer: { flexDirection: "row", marginBottom: 20, gap: 10 },
-  roleButton: { flex: 1, padding: 12, borderWidth: 1, borderColor: "#ccc", borderRadius: 8, alignItems: "center" },
-  roleActive: { backgroundColor: "#E0E7FF", borderColor: "#1E3A8A" },
-  roleText: { color: "#666", fontWeight: "bold" },
-  roleTextActive: { color: "#1E3A8A" },
-  label: { fontSize: 14, fontWeight: "bold", color: "#333", marginBottom: 5 },
-  input: { borderWidth: 1, borderColor: "#ccc", padding: 12, borderRadius: 8, marginBottom: 15 },
-  button: { backgroundColor: "#1E3A8A", padding: 15, borderRadius: 8, alignItems: "center", marginTop: 10 },
-  buttonText: { color: "white", fontWeight: "bold", fontSize: 16 },
+  roleButton: { flex: 1, padding: 12, borderWidth: 1, borderColor: "#1F4434", backgroundColor: "#112C21", borderRadius: 8, alignItems: "center" },
+  roleActive: { backgroundColor: "#10B981", borderColor: "#10B981" },
+  roleText: { color: "#9CA3AF", fontWeight: "bold" },
+  roleTextActive: { color: "#061A12" },
+  label: { fontSize: 14, fontWeight: "bold", color: "#D1D5DB", marginBottom: 5 },
+  input: { backgroundColor: "#0A1F16", borderWidth: 1, borderColor: "#1F4434", color: "#FFFFFF", padding: 14, borderRadius: 10, marginBottom: 15 },
+  uploadButton: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#112C21' },
+  button: { backgroundColor: "#10B981", padding: 16, borderRadius: 10, alignItems: "center", marginTop: 10 },
+  buttonText: { color: "#061A12", fontWeight: "900", fontSize: 16 },
 });

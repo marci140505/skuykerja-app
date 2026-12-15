@@ -1,6 +1,13 @@
-import { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { apiFetch } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useToast } from "../../lib/toast";
@@ -8,8 +15,9 @@ import { useToast } from "../../lib/toast";
 export default function AdminDashboard() {
   const [pendingJobs, setPendingJobs] = useState<any[]>([]);
   const [activities, setActivities] = useState<any[]>([]);
-  const [users, setUsers] = useState<any[]>([]);
+  const [usersCount, setUsersCount] = useState(0);
   const [loading, setLoading] = useState(true);
+
   const router = useRouter();
   const { token, logout } = useAuth();
   const { showToast } = useToast();
@@ -17,15 +25,19 @@ export default function AdminDashboard() {
   const fetchAdminData = async () => {
     try {
       setLoading(true);
-      const jobsRes = await apiFetch("/admin/jobs?status=PENDING_REVIEW", {}, token!);
+      const jobsRes = await apiFetch(
+        "/admin/jobs?status=PENDING_REVIEW",
+        {},
+        token!,
+      );
       const actRes = await apiFetch("/admin/activities", {}, token!);
       const usersRes = await apiFetch("/admin/users", {}, token!);
-      
+
       setPendingJobs(jobsRes.items);
       setActivities(actRes.items);
-      setUsers(usersRes.items);
+      setUsersCount(usersRes.total); // Ambil total angka saja
     } catch (err: any) {
-      console.log("Error fetching admin data:", err.message);
+      showToast("Gagal memuat data admin.", "error");
     } finally {
       setLoading(false);
     }
@@ -35,20 +47,31 @@ export default function AdminDashboard() {
     fetchAdminData();
   }, []);
 
-  const handleVerify = async (jobId: string, status: "PUBLISHED" | "REJECTED") => {
+  const handleVerify = async (
+    jobId: string,
+    status: "PUBLISHED" | "REJECTED",
+  ) => {
     try {
-      await apiFetch(`/admin/jobs/${jobId}/verify`, {
-        method: "PATCH",
-        body: JSON.stringify({ 
-          status,
-          rejectionReason: status === "REJECTED" ? "Tidak memenuhi syarat" : undefined 
-        }),
-      }, token!);
-      
-      showToast(`Lowongan berhasil di-${status === "PUBLISHED" ? "Setujui" : "Tolak"}.`, "success");
+      await apiFetch(
+        `/admin/jobs/${jobId}/verify`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            status,
+            rejectionReason:
+              status === "REJECTED" ? "Tidak memenuhi syarat" : undefined,
+          }),
+        },
+        token!,
+      );
+
+      showToast(
+        `Lowongan berhasil di-${status === "PUBLISHED" ? "Setujui" : "Tolak"}.`,
+        "success",
+      );
       fetchAdminData();
     } catch (error: any) {
-      showToast(error.message || "Gagal memperbarui status lowongan. Coba lagi.", "error");
+      showToast(error.message || "Gagal memproses lowongan.", "error");
     }
   };
 
@@ -56,7 +79,9 @@ export default function AdminDashboard() {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#10B981" />
-        <Text style={{ marginTop: 10, color: "#064E3B", fontWeight: "bold" }}>Memuat data Admin... ⏳</Text>
+        <Text style={{ marginTop: 10, color: "#FFFFFF", fontWeight: "bold" }}>
+          Memuat data Admin... ⏳
+        </Text>
       </View>
     );
   }
@@ -67,26 +92,50 @@ export default function AdminDashboard() {
       <View style={styles.header}>
         <View>
           <Text style={styles.title}>Dasbor Admin 👑</Text>
-          <TouchableOpacity onPress={() => router.push("/profile")} style={{ marginTop: 5 }}>
-            <Text style={{ color: "#059669", fontSize: 12, textDecorationLine: "underline", fontWeight: "bold" }}>
+          <TouchableOpacity
+            onPress={() => router.push("/profile")}
+            style={{ marginTop: 5 }}
+          >
+            <Text
+              style={{
+                color: "#10B981",
+                fontSize: 12,
+                textDecorationLine: "underline",
+                fontWeight: "bold",
+              }}
+            >
               👤 Edit Profil Admin
             </Text>
           </TouchableOpacity>
         </View>
-        
-        <TouchableOpacity onPress={() => { logout(); router.replace("/"); }} style={styles.logoutBtn}>
-          <Text style={{ color: "#DC2626", fontWeight: "bold" }}>Logout</Text>
+
+        <TouchableOpacity
+          onPress={() => {
+            logout();
+            router.replace("/");
+          }}
+          style={styles.logoutBtn}
+        >
+          <Text style={{ color: "#EF4444", fontWeight: "bold" }}>Logout</Text>
         </TouchableOpacity>
       </View>
 
       {/* BAGIAN 1: STATISTIK */}
       <View style={styles.statsRow}>
-        <View style={styles.statBox}>
-          <Text style={styles.statNumber}>{users.length}</Text>
+        {/* Kotak Pengguna yang bisa diklik */}
+        <TouchableOpacity
+          style={styles.statBox}
+          onPress={() => router.push("/admin/users")}
+        >
+          <Text style={styles.statNumber}>{usersCount}</Text>
           <Text style={styles.statLabel}>Total Pengguna 👥</Text>
-        </View>
+          <Text style={styles.statHint}>(Klik untuk detail)</Text>
+        </TouchableOpacity>
+
         <View style={styles.statBox}>
-          <Text style={[styles.statNumber, { color: "#D97706" }]}>{pendingJobs.length}</Text>
+          <Text style={[styles.statNumber, { color: "#F59E0B" }]}>
+            {pendingJobs.length}
+          </Text>
           <Text style={styles.statLabel}>Butuh Review ⏳</Text>
         </View>
       </View>
@@ -94,23 +143,35 @@ export default function AdminDashboard() {
       {/* BAGIAN 2: REVIEW LOWONGAN */}
       <Text style={styles.sectionTitle}>📝 Review Lowongan Baru</Text>
       {pendingJobs.length === 0 ? (
-        <Text style={styles.emptyText}>Tidak ada lowongan yang menunggu review. 🎉</Text>
+        <Text style={styles.emptyText}>
+          Tidak ada lowongan yang menunggu review. 🎉
+        </Text>
       ) : (
         pendingJobs.map((item) => (
           <View key={item.id} style={styles.card}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+            <View
+              style={{ flexDirection: "row", justifyContent: "space-between" }}
+            >
               <Text style={styles.jobTitle}>{item.title}</Text>
               <Text style={{ fontSize: 18 }}>🪙</Text>
             </View>
             <Text style={styles.jobInfo}>Dari: {item.partnerName}</Text>
-            <Text style={styles.jobInfo}>{item.category} • {item.location}</Text>
-            
+            <Text style={styles.jobInfo}>
+              {item.category} • {item.location}
+            </Text>
+
             <View style={styles.actionRow}>
-              <TouchableOpacity style={[styles.btn, styles.btnReject]} onPress={() => handleVerify(item.id, "REJECTED")}>
-                <Text style={styles.btnText}>❌ Tolak</Text>
+              <TouchableOpacity
+                style={[styles.btn, styles.btnReject]}
+                onPress={() => handleVerify(item.id, "REJECTED")}
+              >
+                <Text style={styles.btnTextReject}>❌ Tolak</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.btn, styles.btnAccept]} onPress={() => handleVerify(item.id, "PUBLISHED")}>
-                <Text style={styles.btnText}>✅ Setujui</Text>
+              <TouchableOpacity
+                style={[styles.btn, styles.btnAccept]}
+                onPress={() => handleVerify(item.id, "PUBLISHED")}
+              >
+                <Text style={styles.btnTextAccept}>✅ Setujui</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -126,43 +187,115 @@ export default function AdminDashboard() {
           <View key={act.id} style={styles.activityCard}>
             <Text style={styles.activityText}>{act.text}</Text>
             <Text style={styles.activityTime}>
-              Status: {act.status} • {new Date(act.createdAt).toLocaleString("id-ID")}
+              Status: {act.status} •{" "}
+              {new Date(act.createdAt).toLocaleString("id-ID")}
             </Text>
           </View>
         ))
       )}
-
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 20, backgroundColor: "#F0FDF4", maxWidth: 600, width: "100%", alignSelf: "center", flexGrow: 1 },
-  center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#F0FDF4" },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 20, marginBottom: 20 },
-  title: { fontSize: 24, fontWeight: "900", color: "#064E3B" }, 
-  logoutBtn: { backgroundColor: "#FEE2E2", paddingHorizontal: 15, paddingVertical: 8, borderRadius: 20 },
-  sectionTitle: { fontSize: 18, fontWeight: "bold", color: "#064E3B", marginTop: 20, marginBottom: 10 },
-  
+  container: {
+    padding: 20,
+    backgroundColor: "#061A12",
+    maxWidth: 600,
+    width: "100%",
+    alignSelf: "center",
+    flexGrow: 1,
+  },
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#061A12",
+  },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 20,
+    marginBottom: 20,
+  },
+  title: { fontSize: 24, fontWeight: "900", color: "#FFFFFF" },
+  logoutBtn: {
+    backgroundColor: "#2A1215",
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#EF4444",
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#FFFFFF",
+    marginTop: 25,
+    marginBottom: 10,
+  },
+
   // Statistik
   statsRow: { flexDirection: "row", gap: 10, marginBottom: 10 },
-  statBox: { flex: 1, backgroundColor: "white", padding: 20, borderRadius: 16, alignItems: "center", shadowColor: "#10B981", shadowOpacity: 0.1, shadowRadius: 8, elevation: 2 },
+  statBox: {
+    flex: 1,
+    backgroundColor: "#112C21",
+    padding: 20,
+    borderRadius: 16,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#1F4434",
+  },
   statNumber: { fontSize: 28, fontWeight: "900", color: "#10B981" },
-  statLabel: { fontSize: 12, color: "#047857", marginTop: 4, fontWeight: "bold" },
-  
+  statLabel: {
+    fontSize: 12,
+    color: "#9CA3AF",
+    marginTop: 4,
+    fontWeight: "bold",
+  },
+  statHint: { fontSize: 10, color: "#6B7280", marginTop: 5 },
+
   // Kartu Lowongan
-  card: { backgroundColor: "white", padding: 16, borderRadius: 16, marginBottom: 12, borderLeftWidth: 6, borderLeftColor: "#F59E0B", elevation: 2 }, // Aksen emas untuk pending
-  jobTitle: { fontSize: 16, fontWeight: "bold", color: "#064E3B" },
-  jobInfo: { color: "#6B7280", fontSize: 12, marginTop: 4 },
+  card: {
+    backgroundColor: "#112C21",
+    padding: 16,
+    borderRadius: 16,
+    marginBottom: 12,
+    borderLeftWidth: 6,
+    borderLeftColor: "#F59E0B",
+    borderRightWidth: 1,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: "#1F4434",
+  },
+  jobTitle: { fontSize: 16, fontWeight: "bold", color: "#FFFFFF" },
+  jobInfo: { color: "#9CA3AF", fontSize: 12, marginTop: 4 },
   actionRow: { flexDirection: "row", gap: 10, marginTop: 15 },
   btn: { flex: 1, padding: 12, borderRadius: 8, alignItems: "center" },
-  btnReject: { backgroundColor: "#FEE2E2" },
+  btnReject: {
+    backgroundColor: "#2A1215",
+    borderWidth: 1,
+    borderColor: "#EF4444",
+  },
   btnAccept: { backgroundColor: "#10B981" },
-  btnText: { fontWeight: "bold", fontSize: 14, color: "#064E3B" },
-  
+  btnTextReject: { fontWeight: "bold", fontSize: 14, color: "#EF4444" },
+  btnTextAccept: { fontWeight: "bold", fontSize: 14, color: "#061A12" },
+
   // Kartu Aktivitas
-  activityCard: { backgroundColor: "white", padding: 14, borderRadius: 12, marginBottom: 8, borderLeftWidth: 4, borderLeftColor: "#10B981" },
-  activityText: { fontSize: 14, color: "#064E3B", fontWeight: "bold" },
-  activityTime: { fontSize: 11, color: "#6B7280", marginTop: 4 },
-  emptyText: { color: "#047857", fontStyle: "italic", marginBottom: 20 },
+  activityCard: {
+    backgroundColor: "#112C21",
+    padding: 14,
+    borderRadius: 12,
+    marginBottom: 8,
+    borderLeftWidth: 4,
+    borderLeftColor: "#10B981",
+    borderRightWidth: 1,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: "#1F4434",
+  },
+  activityText: { fontSize: 14, color: "#FFFFFF", fontWeight: "bold" },
+  activityTime: { fontSize: 11, color: "#9CA3AF", marginTop: 4 },
+  emptyText: { color: "#6B7280", fontStyle: "italic", marginBottom: 20 },
 });

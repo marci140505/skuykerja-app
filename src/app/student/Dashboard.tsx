@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useCallback, useState } from "react";
 import { View, Text, StyleSheet, FlatList, ActivityIndicator, TouchableOpacity } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
 import { apiFetch } from "../../lib/api";
@@ -25,10 +25,10 @@ export default function StudentDashboard() {
   );
 
   const getStatusBadge = (status: string) => {
-    if (status === "ACCEPTED") return { text: "DITERIMA ✅", color: "#059669", bg: "#D1FAE5" };
-    if (status === "REJECTED") return { text: "DITOLAK ❌", color: "#DC2626", bg: "#FEE2E2" };
-    if (status === "WITHDRAWN") return { text: "DIBATALKAN", color: "#6B7280", bg: "#F3F4F6" };
-    return { text: "MENUNGGU REVIEW ⏳", color: "#D97706", bg: "#FEF3C7" };
+    if (status === "ACCEPTED") return { text: "DITERIMA ✅", color: "#10B981", bg: "#0A2A1B" };
+    if (status === "REJECTED") return { text: "DITOLAK ❌", color: "#EF4444", bg: "#2A1215" };
+    if (status === "WITHDRAWN") return { text: "DIBATALKAN", color: "#9CA3AF", bg: "#1F4434" };
+    return { text: "MENUNGGU REVIEW ⏳", color: "#F59E0B", bg: "#2C1D0A" };
   };
 
   return (
@@ -36,15 +36,15 @@ export default function StudentDashboard() {
       <View style={styles.header}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 15 }}>
           <TouchableOpacity onPress={() => router.push("/")}>
-            <Text style={{ color: "#059669", fontWeight: "bold", fontSize: 18 }}>←</Text>
+            <Text style={{ color: "#10B981", fontWeight: "bold", fontSize: 18 }}>←</Text>
           </TouchableOpacity>
           <View>
             <Text style={styles.title}>Status Lamaran 📋</Text>
             <Text style={styles.subtitle}>Halo, {user?.name || "Mahasiswa"}</Text>
           </View>
         </View>
-        <TouchableOpacity onPress={() => router.push("/profile")} style={{ backgroundColor: "#E0E7FF", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 }}>
-          <Text style={{ color: "#1E3A8A", fontWeight: "bold", fontSize: 12 }}>👤 Profil</Text>
+        <TouchableOpacity onPress={() => router.push("/profile")} style={{ backgroundColor: "#112C21", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: "#10B981" }}>
+          <Text style={{ color: "#10B981", fontWeight: "bold", fontSize: 12 }}>👤 Profil</Text>
         </TouchableOpacity>
       </View>
 
@@ -73,7 +73,7 @@ export default function StudentDashboard() {
                     Rp {item.job?.payAmount?.toLocaleString("id-ID") || "0"}
                   </Text>
                   
-                  <View style={[styles.badge, { backgroundColor: badge.bg }]}>
+                  <View style={[styles.badge, { backgroundColor: badge.bg, borderWidth: 1, borderColor: badge.color }]}>
                     <Text style={{ color: badge.color, fontWeight: "bold", fontSize: 12 }}>{badge.text}</Text>
                   </View>
                 </View>
@@ -95,22 +95,22 @@ export default function StudentDashboard() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, backgroundColor: "#F0FDF4", maxWidth: 600, width: "100%", alignSelf: "center" },
+  container: { flex: 1, padding: 20, backgroundColor: "#061A12", maxWidth: 600, width: "100%", alignSelf: "center" },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 20, marginBottom: 20 },
-  title: { fontSize: 24, fontWeight: "900", color: "#064E3B" },
-  subtitle: { fontSize: 14, color: "#047857", marginTop: 2 },
+  title: { fontSize: 24, fontWeight: "900", color: "#FFFFFF" },
+  subtitle: { fontSize: 14, color: "#10B981", marginTop: 2 },
   
-  card: { backgroundColor: "white", padding: 16, borderRadius: 16, marginBottom: 12, borderLeftWidth: 6, borderLeftColor: "#10B981", elevation: 2 },
+  card: { backgroundColor: "#112C21", padding: 16, borderRadius: 16, marginBottom: 12, borderLeftWidth: 6, borderLeftColor: "#10B981", borderRightWidth: 1, borderTopWidth: 1, borderBottomWidth: 1, borderColor: "#1F4434", elevation: 2 },
   cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 },
-  jobTitle: { fontSize: 18, fontWeight: "900", color: "#064E3B", flex: 1 },
-  jobInfo: { color: "#6B7280", fontSize: 14, marginBottom: 12 },
+  jobTitle: { fontSize: 18, fontWeight: "900", color: "#FFFFFF", flex: 1 },
+  jobInfo: { color: "#9CA3AF", fontSize: 14, marginBottom: 12 },
   
-  cardFooter: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderTopWidth: 1, borderTopColor: "#F3F4F6", paddingTop: 12 },
-  payText: { color: "#059669", fontWeight: "900", fontSize: 16 },
+  cardFooter: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderTopWidth: 1, borderTopColor: "#1F4434", paddingTop: 12 },
+  payText: { color: "#10B981", fontWeight: "900", fontSize: 16 },
   badge: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
   
   emptyContainer: { alignItems: "center", marginTop: 50 },
-  emptyText: { color: "#047857", fontStyle: "italic", marginBottom: 20 },
+  emptyText: { color: "#9CA3AF", fontStyle: "italic", marginBottom: 20 },
   backButton: { backgroundColor: "#10B981", paddingHorizontal: 20, paddingVertical: 12, borderRadius: 8 },
-  backButtonText: { color: "white", fontWeight: "bold" }
+  backButtonText: { color: "#061A12", fontWeight: "bold" }
 });

@@ -23,18 +23,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      {toast ? (
+      {toast !== null ? (
         <View style={[styles.container, toast.type === 'success' ? styles.successBg : styles.errorBg]}>
           <Text style={[styles.title, toast.type === 'success' ? styles.successText : styles.errorText]}>
             {toast.type === 'success' ? 'Selamat! 🎉' : 'Gagal! ❌'}
           </Text>
-          <Text style={styles.message}>{toast.message ? toast.message : 'Terjadi kesalahan.'}</Text>
+          <Text style={styles.message}>{String(toast.message)}</Text>
         </View>
       ) : null}
     </ToastContext.Provider>
   );
 }
 
+// PASTIKAN BAGIAN INI ADA DAN DI-EXPORT
 export function useToast() {
   const ctx = useContext(ToastContext);
   if (!ctx) throw new Error('useToast must be used within ToastProvider');

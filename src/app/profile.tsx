@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert } from "react-native";
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import { useAuth } from "../lib/auth";
 import { apiFetch } from "../lib/api";
@@ -10,7 +10,6 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { showToast } = useToast();
 
-  // State form (diisi dari data user saat ini)
   const [name, setName] = useState(user?.name || "");
   const [phone, setPhone] = useState(user?.phone || "");
   const [campus, setCampus] = useState(user?.campus || "");
@@ -34,8 +33,7 @@ export default function ProfileScreen() {
         body: JSON.stringify(payload),
       }, token!);
 
-      updateUser(updatedData); // Update data di context global
-      
+      updateUser(updatedData);
       showToast("Profil berhasil diperbarui! 🤑", "success");
     } catch (error: any) {
       showToast(error.message || "Gagal memperbarui profil. Coba lagi.", "error");
@@ -47,7 +45,7 @@ export default function ProfileScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: 20, marginTop: 20 }}>
-        <Text style={{ color: "#059669", fontWeight: "bold" }}>← Kembali</Text>
+        <Text style={{ color: "#10B981", fontWeight: "bold" }}>← Kembali</Text>
       </TouchableOpacity>
 
       <View style={styles.header}>
@@ -64,24 +62,22 @@ export default function ProfileScreen() {
         <TextInput style={[styles.input, styles.disabledInput]} value={user.email} editable={false} />
 
         <Text style={styles.label}>Nama Lengkap</Text>
-        <TextInput style={styles.input} value={name} onChangeText={setName} />
+        <TextInput style={styles.input} value={name} onChangeText={setName} placeholderTextColor="#6B7280" />
 
         <Text style={styles.label}>Nomor HP / WhatsApp</Text>
-        <TextInput style={styles.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0812..." />
+        <TextInput style={styles.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0812..." placeholderTextColor="#6B7280" />
 
-        {/* Kolom Khusus Mahasiswa */}
         {user.role === "STUDENT" && (
           <>
             <Text style={styles.label}>Asal Kampus</Text>
-            <TextInput style={styles.input} value={campus} onChangeText={setCampus} placeholder="Nama Universitas" />
+            <TextInput style={styles.input} value={campus} onChangeText={setCampus} placeholder="Nama Universitas" placeholderTextColor="#6B7280" />
           </>
         )}
 
-        {/* Kolom Khusus Mitra */}
         {user.role === "PARTNER" && (
           <>
             <Text style={styles.label}>Nama Usaha / Perusahaan</Text>
-            <TextInput style={styles.input} value={companyName} onChangeText={setCompanyName} placeholder="Nama Usaha" />
+            <TextInput style={styles.input} value={companyName} onChangeText={setCompanyName} placeholder="Nama Usaha" placeholderTextColor="#6B7280" />
           </>
         )}
 
@@ -98,20 +94,20 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 20, backgroundColor: "#F0FDF4", maxWidth: 600, width: "100%", alignSelf: "center", flexGrow: 1 },
+  container: { padding: 20, backgroundColor: "#061A12", maxWidth: 600, width: "100%", alignSelf: "center", flexGrow: 1 },
   header: { alignItems: "center", marginBottom: 20 },
   avatar: { width: 90, height: 90, borderRadius: 45, backgroundColor: "#10B981", justifyContent: "center", alignItems: "center", marginBottom: 10, shadowColor: "#10B981", shadowOpacity: 0.3, shadowRadius: 8, elevation: 4 },
-  avatarText: { color: "white", fontSize: 36, fontWeight: "900" },
-  roleText: { color: "#064E3B", fontSize: 16, fontWeight: "bold", textTransform: "uppercase" },
+  avatarText: { color: "#061A12", fontSize: 36, fontWeight: "900" },
+  roleText: { color: "#10B981", fontSize: 16, fontWeight: "bold", textTransform: "uppercase" },
   
-  card: { backgroundColor: "white", padding: 20, borderRadius: 16, shadowColor: "#10B981", shadowOpacity: 0.1, shadowRadius: 10, elevation: 4 },
-  label: { fontSize: 14, fontWeight: "bold", color: "#064E3B", marginBottom: 5, marginTop: 15 },
-  input: { borderWidth: 1, borderColor: "#D1FAE5", backgroundColor: "#F9FAFB", padding: 14, borderRadius: 10, color: "#333" },
-  disabledInput: { backgroundColor: "#F3F4F6", color: "#9CA3AF" },
+  card: { backgroundColor: "#112C21", padding: 20, borderRadius: 16, borderWidth: 1, borderColor: "#1F4434" },
+  label: { fontSize: 14, fontWeight: "bold", color: "#D1D5DB", marginBottom: 5, marginTop: 15 },
+  input: { backgroundColor: "#0A1F16", borderWidth: 1, borderColor: "#1F4434", color: "#FFFFFF", padding: 14, borderRadius: 10 },
+  disabledInput: { backgroundColor: "#1F4434", color: "#9CA3AF" },
   
   saveButton: { backgroundColor: "#10B981", padding: 16, borderRadius: 10, alignItems: "center", marginTop: 25 },
-  saveButtonText: { color: "white", fontWeight: "900", fontSize: 16 },
+  saveButtonText: { color: "#061A12", fontWeight: "900", fontSize: 16 },
   
-  logoutButton: { backgroundColor: "#FEE2E2", padding: 15, borderRadius: 10, alignItems: "center", marginTop: 20, marginBottom: 40 },
-  logoutText: { color: "#DC2626", fontWeight: "bold", fontSize: 16 }
+  logoutButton: { backgroundColor: "#2A1215", padding: 15, borderRadius: 10, alignItems: "center", marginTop: 20, marginBottom: 40, borderWidth: 1, borderColor: "#EF4444" },
+  logoutText: { color: "#EF4444", fontWeight: "bold", fontSize: 16 }
 });

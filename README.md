@@ -10,11 +10,23 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npm install
    ```
 
-2. Start the app
+2. Set the API URL in a `.env.local` file in the project root. Use your computer's
+   local network IP address (not `localhost`) so Expo Go on a phone can reach it:
+
+   ```bash
+   EXPO_PUBLIC_API_URL=http://192.168.x.x:4000/api
+   ```
+
+3. Start the API from the `api` directory with `npm run dev`, then start Expo:
 
    ```bash
    npx expo start
    ```
+
+Keep the phone and computer on the same Wi-Fi network. The API listens on port
+`4000`; check `http://<computer-ip>:4000/api/health` from the phone's browser if
+the app cannot connect. After changing `.env.local`, restart Expo with
+`npx expo start --clear`.
 
 In the output, you'll find options to open the app in a
 

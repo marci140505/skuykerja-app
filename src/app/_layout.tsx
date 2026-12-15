@@ -5,7 +5,7 @@ import { ToastProvider } from '../lib/toast'; // Tambahkan import ini
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <ToastProvider> {/* Bungkus dengan ToastProvider */}
+      <ToastProvider>
         <Stack screenOptions={{ headerShown: false }} />
       </ToastProvider>
     </AuthProvider>

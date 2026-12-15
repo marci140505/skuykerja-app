@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from "react-native";
+import { View, Text, TextInput, TouchableOpacity, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { apiFetch } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -9,8 +9,8 @@ export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const router = useRouter();
-  const { showToast } = useToast();
   const { login } = useAuth();
+  const { showToast } = useToast();
 
   const handleLogin = async () => {
     try {
@@ -20,8 +20,6 @@ export default function LoginScreen() {
       });
       
       login(data.token, data.user);
-      
-      // Hapus window.alert, ganti jadi ini:
       showToast(`Berhasil masuk. Selamat datang, ${data.user.name}!`, "success");
 
       if (data.user.role === "PARTNER") {
@@ -32,7 +30,6 @@ export default function LoginScreen() {
         router.replace("/"); 
       }
     } catch (error: any) {
-      // Hapus window.alert, ganti jadi ini:
       showToast(error.message || "Email atau password salah. Coba lagi.", "error");
     }
   };
@@ -47,7 +44,8 @@ export default function LoginScreen() {
         <Text style={styles.label}>Email</Text>
         <TextInput
           style={styles.input}
-          placeholder="mahasiswa@skuykerja.id"
+          placeholder="admin@skuykerja.id"
+          placeholderTextColor="#6B7280"
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
@@ -58,6 +56,7 @@ export default function LoginScreen() {
         <TextInput
           style={styles.input}
           placeholder="********"
+          placeholderTextColor="#6B7280"
           value={password}
           onChangeText={setPassword}
           secureTextEntry
@@ -69,24 +68,26 @@ export default function LoginScreen() {
       </View>
 
       <TouchableOpacity onPress={() => router.replace("/register")} style={{ marginTop: 20 }}>
-        <Text style={{ textAlign: "center", color: "#059669", fontWeight: "bold" }}>Belum punya akun? Daftar di sini</Text>
+        <Text style={styles.linkText}>Belum punya akun? Daftar di sini</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 15 }}>
-        <Text style={{ textAlign: "center", color: "gray", fontWeight: "bold" }}>Kembali ke Beranda</Text>
+      <TouchableOpacity onPress={() => router.replace("/")} style={{ marginTop: 15 }}>
+        <Text style={styles.backText}>Kembali ke Beranda</Text>
       </TouchableOpacity>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: "center", padding: 20, backgroundColor: "#F0FDF4", maxWidth: 600, width: "100%", alignSelf: "center" },
-  logo: { fontSize: 60, textAlign: "center", marginBottom: 10 },
-  title: { fontSize: 28, fontWeight: "900", color: "#064E3B", textAlign: "center" },
-  subtitle: { fontSize: 14, color: "#047857", textAlign: "center", marginBottom: 30 },
-  formCard: { backgroundColor: "white", padding: 20, borderRadius: 16, shadowColor: "#10B981", shadowOpacity: 0.1, shadowRadius: 10, elevation: 4 },
-  label: { fontSize: 14, fontWeight: "bold", color: "#064E3B", marginBottom: 5 },
-  input: { borderWidth: 1, borderColor: "#D1FAE5", backgroundColor: "#F9FAFB", padding: 14, borderRadius: 10, marginBottom: 15 },
-  button: { backgroundColor: "#10B981", padding: 16, borderRadius: 10, alignItems: "center", marginTop: 10 },
-  buttonText: { color: "white", fontWeight: "900", fontSize: 16 },
+  container: { flex: 1, justifyContent: "center", padding: 20, backgroundColor: "#061A12", maxWidth: 600, width: "100%", alignSelf: "center" },
+  logo: { fontSize: 70, textAlign: "center", marginBottom: 10 },
+  title: { fontSize: 28, fontWeight: "900", color: "#FFFFFF", textAlign: "center" },
+  subtitle: { fontSize: 14, color: "#10B981", textAlign: "center", marginBottom: 30, fontWeight: "bold" },
+  formCard: { backgroundColor: "#112C21", padding: 20, borderRadius: 20, borderWidth: 1, borderColor: "#1F4434", shadowColor: "#10B981", shadowOpacity: 0.1, shadowRadius: 15, elevation: 5 },
+  label: { fontSize: 14, fontWeight: "bold", color: "#D1D5DB", marginBottom: 8 },
+  input: { backgroundColor: "#0A1F16", borderWidth: 1, borderColor: "#1F4434", color: "#FFFFFF", padding: 15, borderRadius: 12, marginBottom: 15 },
+  button: { backgroundColor: "#10B981", padding: 16, borderRadius: 12, alignItems: "center", marginTop: 10 },
+  buttonText: { color: "#061A12", fontWeight: "900", fontSize: 16 },
+  linkText: { textAlign: "center", color: "#10B981", fontWeight: "bold" },
+  backText: { textAlign: "center", color: "#6B7280", fontWeight: "bold" },
 });

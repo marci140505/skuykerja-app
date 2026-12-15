@@ -45,11 +45,14 @@ model User {
   passwordHash String
   name         String
   phone        String?
+  nik          String?  // <-- BARU: Nomor Induk Kependudukan
+  ktpPhoto     String?  // <-- BARU: Menyimpan Base64 string foto KTP  
   role         Role     @default(STUDENT)
   
   campus       String?
   companyName  String?
   isVerified   Boolean  @default(false)
+  isActive     Boolean  @default(true)
 
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -67,6 +70,10 @@ model Job {
   isRemote        Boolean   @default(false)
   startAt         DateTime?
   endAt           DateTime?
+  startTime       String?
+  endTime         String?
+  timeZone        String?   @default("WITA")
+  quota           Int       @default(1)
   payAmount       Int?
   payType         PayType   @default(FIXED)
   requirements    String?

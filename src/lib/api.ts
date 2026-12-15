@@ -1,7 +1,11 @@
 // lib/api.ts
 const API_URL = "http://skuykerja-app-production.up.railway.app/api";
 
-export async function apiFetch(path: string, options: RequestInit = {}, token?: string) {
+export async function apiFetch(
+  path: string,
+  options: RequestInit = {},
+  token?: string,
+) {
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: {

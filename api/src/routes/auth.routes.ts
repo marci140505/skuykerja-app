@@ -16,6 +16,8 @@ const registerSchema = z.object({
   role: z.enum(["STUDENT", "PARTNER"]),
   campus: z.string().optional(),
   companyName: z.string().optional(),
+  nik: z.string().optional(),
+  ktpPhoto: z.string().optional(),
 });
 
 // 1. REGISTER
@@ -39,7 +41,9 @@ authRoutes.post("/register", async (req, res) => {
       role: input.role,
       campus: input.campus,
       companyName: input.companyName,
-      isVerified: false,
+      nik: input.nik,
+      ktpPhoto: input.ktpPhoto,
+      isVerified: true,
     }
   });
   
@@ -60,6 +64,12 @@ authRoutes.post("/login", async (req, res) => {
   // Tambahkan await
   const user = await findUserByEmail(parsed.data.email);
   if (!user) return fail(res, 401, "INVALID_CREDENTIALS", "Email atau password salah");
+
+
+  // CEK APAKAH AKUN DINONAKTIFKAN
+   if (!user.isActive) {
+    return fail(res, 403, "ACCOUNT_DISABLED", "Akun Anda telah dinonaktifkan oleh Admin.");
+  }
 
   const match = await bcrypt.compare(parsed.data.password, user.passwordHash);
   if (!match) return fail(res, 401, "INVALID_CREDENTIALS", "Email atau password salah");
